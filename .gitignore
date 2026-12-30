@@ -1,0 +1,25 @@
+# Unreal Engine generated
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+.idea/
+*.VC.db
+*.opensdf
+*.sdf
+*.sln
+*.suo
+*.xcodeproj
+*.xcworkspace
+
+# Android
+*.apk
+*.aab
+*.keystore
+
+# OS
+.DS_Store
+Thumbs.db
