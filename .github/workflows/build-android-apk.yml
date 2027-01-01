@@ -68,6 +68,21 @@ jobs:
 
           cat "$PROJECT_FILE"
 
+      - name: Apply tracked Unity build fixes to extracted ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # The ZIP is the build input. Overlay the maintained build entry point
+          # from the branch so APK naming stays aligned with the V6 artifact step.
+          if [ -f "UnityV5/Assets/Editor/AndroidBuild.cs" ]; then
+            cp "UnityV5/Assets/Editor/AndroidBuild.cs" "$UNITY_PROJECT/Assets/Editor/AndroidBuild.cs"
+            echo "Applied maintained AndroidBuild.cs to extracted Unity project."
+          else
+            echo "::error::Tracked UnityV5/Assets/Editor/AndroidBuild.cs is missing from the branch."
+            exit 1
+          fi
+
       - name: Validate Unity Secrets
         shell: bash
         env:
