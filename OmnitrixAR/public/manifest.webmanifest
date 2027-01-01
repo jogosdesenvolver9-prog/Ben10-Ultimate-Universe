@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Omnitrix AR Experience",
+  "short_name": "Omnitrix AR",
+  "description": "Experiência móvel com rastreamento local da mão e dispositivo 3D.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07100d",
+  "theme_color": "#07100d",
+  "icons": [
+    { "src": "./omni-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

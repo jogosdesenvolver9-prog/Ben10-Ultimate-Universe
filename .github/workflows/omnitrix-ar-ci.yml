@@ -1,0 +1,49 @@
+name: Omnitrix AR Web CI
+
+on:
+  push:
+    branches:
+      - feature/omnitrix-ar-pwa
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Test and build PWA
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: OmnitrixAR
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify bundle entry point
+        run: test -s dist/index.html
+
+      - name: Upload production bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnitrix-ar-pwa-dist
+          path: OmnitrixAR/dist/
+          if-no-files-found: error
+          retention-days: 14
