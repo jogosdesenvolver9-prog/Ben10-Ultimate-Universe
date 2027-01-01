@@ -1,0 +1,63 @@
+name: Compile Unity Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/omnitrix-unity-v5
+    paths:
+      - "UnityV5/**"
+      - ".github/workflows/build-android-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omnitrix-android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build BEN 10 Ultimate Omnitrix AR
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UnityV5
+          targetPlatform: Android
+          buildMethod: OmnitrixV5.Editor.AndroidBuild.BuildApk
+          allowDirtyBuild: true
+
+      - name: Verify generated APK
+        shell: bash
+        run: |
+          APK="UnityV5/Build/Android/BEN10_ULTIMATE_OMNITRIX_V5.0.apk"
+          if [ ! -s "$APK" ]; then
+            echo "::error::APK não foi gerado no caminho esperado."
+            find UnityV5 -type f -name "*.apk" -print
+            exit 1
+          fi
+          SIZE=$(stat -c%s "$APK")
+          if [ "$SIZE" -lt 1048576 ]; then
+            echo "::error::APK menor que 1 MB; possível build incompleto."
+            exit 1
+          fi
+          echo "APK verificado:"
+          ls -lh "$APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BEN10-ULTIMATE-OMNITRIX-V5-APK
+          path: UnityV5/Build/Android/BEN10_ULTIMATE_OMNITRIX_V5.0.apk
+          if-no-files-found: error
+          retention-days: 14
