@@ -88,7 +88,12 @@ jobs:
             exit 1
           fi
 
-          echo "Unity Secrets validated."
+          echo "Unity Secrets are present (values hidden)."
+          if ! printf "%s" "$UNITY_LICENSE" | grep -q "UnityLicense"; then
+            echo "::error::UNITY_LICENSE não parece conter o conteúdo XML do arquivo .ulf. Copie o conteúdo integral do arquivo Unity_lic.ulf criado pelo Unity Hub, não o nome do arquivo nem um serial."
+            exit 1
+          fi
+          echo "UNITY_LICENSE tem o marcador esperado de licença pessoal."
 
       - name: Run static project audit
         shell: bash
@@ -114,7 +119,6 @@ jobs:
           unityVersion: 6000.3.28f1
           targetPlatform: Android
           buildMethod: OmnitrixV5.Editor.AndroidBuild.BuildApk
-          androidAppBundle: false
           versioning: None
 
       - name: Verify APK
