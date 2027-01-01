@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07100d">
+  <meta name="description" content="Experiência móvel de realidade aumentada com rastreamento local de mão e Omnitrix 3D.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./omni-icon.svg" type="image/svg+xml">
+  <title>Omnitrix AR — Experience</title>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Omnitrix AR início">
+        <span class="brand-core"><span></span></span>
+        <span><strong>OMNITRIX</strong><small>AR EXPERIENCE / FIELD TEST</small></span>
+      </a>
+      <div class="top-status">
+        <span id="camera-status" class="status-chip"><i></i> CÂMERA OFFLINE</span>
+        <span id="tracking-status" class="status-chip muted"><i></i> SEM RASTREAMENTO</span>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <video id="camera-feed" autoplay muted playsinline></video>
+      <canvas id="ar-canvas" aria-label="Renderização 3D do Omnitrix"></canvas>
+      <div class="camera-vignette"></div>
+
+      <div class="hud-corner hud-tl"><span>LIVE OPTICAL FEED</span><b id="fps-label">-- FPS</b></div>
+      <div class="hud-corner hud-tr"><span>WRIST ANCHOR</span><b id="anchor-label">SEARCHING</b></div>
+      <div class="scan-line"></div>
+
+      <section class="center-message" id="welcome">
+        <div class="welcome-emblem"><span></span></div>
+        <p class="eyebrow">OMNITRIX INTERFACE / 01</p>
+        <h1>ATIVE SUA<br><em>EXPERIÊNCIA</em></h1>
+        <p class="welcome-copy">Aponte a câmera para sua mão. O sistema detecta o pulso e posiciona o dispositivo 3D em tempo real.</p>
+        <button id="start-camera" class="primary-button"><span>◉</span> INICIAR CÂMERA</button>
+        <small class="permission-note">O processamento de imagem acontece localmente no navegador.</small>
+      </section>
+
+      <div class="live-readout">
+        <div><small>DISPOSITIVO</small><strong id="device-readout">CLASSIC</strong></div>
+        <div><small>ALIEN SELECIONADO</small><strong id="alien-readout">HEATBLAST</strong></div>
+        <div><small>SISTEMA</small><strong id="state-readout">STANDBY</strong></div>
+      </div>
+
+      <div class="gesture-hint" id="gesture-hint">
+        <span class="gesture-dot"></span>
+        <span>PINÇA: abrir catálogo · PUNHO FECHADO: transformar</span>
+      </div>
+
+      <div class="stage-actions">
+        <button id="camera-switch" class="icon-button" title="Trocar câmera" aria-label="Trocar câmera">↻</button>
+        <button id="manual-mode" class="icon-button" title="Calibração manual" aria-label="Alternar calibração manual">⌖</button>
+        <button id="calibrate" class="icon-button" title="Recalibrar pulso" aria-label="Recalibrar pulso">◎</button>
+      </div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Controles do Omnitrix">
+      <button data-open="devices" class="nav-button"><span>◈</span><small>DISPOSITIVOS</small></button>
+      <button data-open="aliens" class="nav-button"><span>✧</span><small>ALIENÍGENAS</small></button>
+      <button id="transform" class="transform-button"><span>✦</span><small>TRANSFORMAR</small></button>
+      <button data-open="codes" class="nav-button"><span>⌘</span><small>CÓDIGOS</small></button>
+      <button data-open="master" class="nav-button"><span>⬡</span><small>MASTER</small></button>
+    </nav>
+
+    <section id="control-panel" class="control-panel" hidden>
+      <div class="panel-grabber"></div>
+      <header class="panel-heading">
+        <div><p class="eyebrow" id="panel-eyebrow">SYSTEM DATABASE</p><h2 id="panel-title">ALIEN DATABASE</h2></div>
+        <button id="panel-close" class="close-button" aria-label="Fechar painel">×</button>
+      </header>
+
+      <div id="devices-panel" class="panel-content" hidden>
+        <p class="section-copy">Selecione o dispositivo. O modelo no pulso será substituído sem interromper a câmera.</p>
+        <div id="device-list" class="device-grid"></div>
+      </div>
+
+      <div id="aliens-panel" class="panel-content" hidden>
+        <div class="search-row"><input id="alien-search" type="search" placeholder="Pesquisar alienígena..." autocomplete="off"><span>⌕</span></div>
+        <div class="filter-row">
+          <button class="filter active" data-filter="all">TODOS</button>
+          <button class="filter" data-filter="classic">CLÁSSICOS</button>
+          <button class="filter" data-filter="elemental">ELEMENTAL</button>
+          <button class="filter" data-filter="tech">TECNOLOGIA</button>
+        </div>
+        <div class="alien-layout">
+          <div id="alien-list" class="alien-grid"></div>
+          <aside class="preview-card">
+            <canvas id="alien-preview" aria-label="Pré-visualização 3D do alienígena"></canvas>
+            <div class="preview-info"><small>HOLOGRAPHIC PREVIEW</small><strong id="preview-name">HEATBLAST</strong><span id="preview-description">Entidade elemental de energia.</span></div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="codes-panel" class="panel-content" hidden>
+        <div class="code-card">
+          <span class="eyebrow">SECURE ACCESS / DEVELOPER CONFIGURABLE</span>
+          <h3>SECRET CODES</h3>
+          <p>Insira um código para liberar recursos especiais do simulador.</p>
+          <div class="code-entry"><input id="secret-code" type="text" maxlength="24" placeholder="DIGITE O CÓDIGO" autocomplete="off"><button id="redeem-code">VALIDAR</button></div>
+          <p id="code-feedback" class="feedback" aria-live="polite">Os códigos diferenciam maiúsculas de minúsculas? Não. Espaços são ignorados.</p>
+          <div id="redeemed-list" class="redeemed-list"></div>
+        </div>
+      </div>
+
+      <div id="master-panel" class="panel-content" hidden>
+        <div class="master-card">
+          <div class="master-orb"><span></span></div>
+          <p class="eyebrow">OVERRIDE PROTOCOL</p>
+          <h3>MASTER CONTROL</h3>
+          <p id="master-description">Protocolo bloqueado. Valide o código MASTER-10 na área Secret Codes para ativar a seleção rápida e remover a recarga entre transformações.</p>
+          <div class="master-status"><span id="master-indicator" class="lock-indicator">LOCKED</span><span>LOCAL PROFILE</span></div>
+          <button id="master-activate" class="primary-button" disabled>MASTER CONTROL LOCKED</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="transform-overlay" class="transform-overlay" aria-hidden="true">
+      <div class="transform-ring"></div><div class="transform-core"></div>
+      <p>DNA SEQUENCE ACCEPTED</p><strong id="transform-alien-name">TRANSFORMING</strong>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
