@@ -34,15 +34,18 @@ jobs:
           set -euo pipefail
           ZIP="BEN10-ULTIMATE-OMNITRIX-AR-V6.0.zip"
           test -f "$ZIP" || { echo "::error::ZIP not found: $ZIP"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/ben10-v6"
-          unzip -q "$ZIP" -d "$RUNNER_TEMP/ben10-v6"
-          PROJECT_FILE="$(find "$RUNNER_TEMP/ben10-v6" -type f -path "*/UnityV5/ProjectSettings/ProjectVersion.txt" -print -quit)"
+          BUILD_ROOT="$GITHUB_WORKSPACE/.build/ben10-v6"
+          mkdir -p "$BUILD_ROOT"
+          unzip -q "$ZIP" -d "$BUILD_ROOT"
+          PROJECT_FILE="$(find "$BUILD_ROOT" -type f -path "*/UnityV5/ProjectSettings/ProjectVersion.txt" -print -quit)"
           test -n "$PROJECT_FILE" || { echo "::error::UnityV5 project not found inside ZIP"; exit 1; }
-          UNITY_PROJECT="$(dirname "$(dirname "$PROJECT_FILE")")"
-          test -f "$UNITY_PROJECT/Packages/manifest.json"
-          test -d "$UNITY_PROJECT/Assets"
-          echo "UNITY_PROJECT=$UNITY_PROJECT" >> "$GITHUB_ENV"
-          echo "Unity project: $UNITY_PROJECT"
+          UNITY_PROJECT_ABS="$(dirname "$(dirname "$PROJECT_FILE")")"
+          test -f "$UNITY_PROJECT_ABS/Packages/manifest.json"
+          test -d "$UNITY_PROJECT_ABS/Assets"
+          UNITY_PROJECT_REL="${UNITY_PROJECT_ABS#"$GITHUB_WORKSPACE"/}"
+          case "$UNITY_PROJECT_REL" in "$UNITY_PROJECT_ABS") echo "::error::Project must be inside workspace"; exit 1;; esac
+          echo "UNITY_PROJECT=$UNITY_PROJECT_REL" >> "$GITHUB_ENV"
+          echo "Unity project (workspace-relative): $UNITY_PROJECT_REL"
           cat "$PROJECT_FILE"
 
       - name: Validate Unity secrets are available
