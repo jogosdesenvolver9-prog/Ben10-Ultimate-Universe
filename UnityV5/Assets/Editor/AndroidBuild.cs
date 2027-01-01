@@ -19,7 +19,7 @@ namespace OmnitrixV5.Editor
 
             string outputDirectory = Path.GetFullPath("Build/Android");
             Directory.CreateDirectory(outputDirectory);
-            string output = Path.Combine(outputDirectory, "BEN10_ULTIMATE_OMNITRIX_V5.0.apk");
+            string output = Path.Combine(outputDirectory, "BEN10_ULTIMATE_OMNITRIX_V6.0.apk");
 
             BuildPlayerOptions options = new BuildPlayerOptions
             {
@@ -31,13 +31,13 @@ namespace OmnitrixV5.Editor
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException("Omnitrix V5 Android build failed: " + report.summary.result +
+                throw new BuildFailedException("Omnitrix V6 Android build failed: " + report.summary.result +
                     " / " + report.summary.totalErrors + " errors.");
 
             if (!File.Exists(output) || new FileInfo(output).Length < 1024 * 1024)
                 throw new BuildFailedException("Unity reported success but the APK is missing or unexpectedly small.");
 
-            Debug.Log("[Omnitrix V5] Android APK created at: " + output);
+            Debug.Log("[Omnitrix V6] Android APK created at: " + output);
         }
     }
 }
