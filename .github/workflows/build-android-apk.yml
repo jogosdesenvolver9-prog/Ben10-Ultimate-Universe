@@ -1,4 +1,3 @@
-
 name: BEN 10 Ultimate Omnitrix AR V6 - Android APK
 
 on:
@@ -29,61 +28,24 @@ jobs:
         with:
           lfs: true
 
-      - name: Extract V6 ZIP
-        id: extract
+      - name: Extract V6 ZIP and locate Unity project
         shell: bash
         run: |
           set -euo pipefail
-
           ZIP="BEN10-ULTIMATE-OMNITRIX-AR-V6.0.zip"
-
-          if [ ! -f "$ZIP" ]; then
-            echo "::error::ZIP not found: $ZIP"
-            find . -type f -iname "*.zip"
-            exit 1
-          fi
-
+          test -f "$ZIP" || { echo "::error::ZIP not found: $ZIP"; exit 1; }
           mkdir -p "$RUNNER_TEMP/ben10-v6"
           unzip -q "$ZIP" -d "$RUNNER_TEMP/ben10-v6"
-
-          PROJECT_FILE=$(find "$RUNNER_TEMP/ben10-v6" \
-            -type f \
-            -path "*/UnityV5/ProjectSettings/ProjectVersion.txt" \
-            -print -quit)
-
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "::error::UnityV5 project not found inside ZIP."
-            exit 1
-          fi
-
+          PROJECT_FILE="$(find "$RUNNER_TEMP/ben10-v6" -type f -path "*/UnityV5/ProjectSettings/ProjectVersion.txt" -print -quit)"
+          test -n "$PROJECT_FILE" || { echo "::error::UnityV5 project not found inside ZIP"; exit 1; }
           UNITY_PROJECT="$(dirname "$(dirname "$PROJECT_FILE")")"
-
-          echo "UNITY_PROJECT=$UNITY_PROJECT" >> "$GITHUB_ENV"
-
           test -f "$UNITY_PROJECT/Packages/manifest.json"
           test -d "$UNITY_PROJECT/Assets"
-
-          echo "Unity project found:"
-          echo "$UNITY_PROJECT"
-
+          echo "UNITY_PROJECT=$UNITY_PROJECT" >> "$GITHUB_ENV"
+          echo "Unity project: $UNITY_PROJECT"
           cat "$PROJECT_FILE"
 
-      - name: Apply tracked Unity build fixes to extracted ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          # The ZIP is the build input. Overlay the maintained build entry point
-          # from the branch so APK naming stays aligned with the V6 artifact step.
-          if [ -f "UnityV5/Assets/Editor/AndroidBuild.cs" ]; then
-            cp "UnityV5/Assets/Editor/AndroidBuild.cs" "$UNITY_PROJECT/Assets/Editor/AndroidBuild.cs"
-            echo "Applied maintained AndroidBuild.cs to extracted Unity project."
-          else
-            echo "::error::Tracked UnityV5/Assets/Editor/AndroidBuild.cs is missing from the branch."
-            exit 1
-          fi
-
-      - name: Validate Unity Secrets
+      - name: Validate Unity secrets are available
         shell: bash
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -91,32 +53,20 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
-
-          missing=()
-
-          [ -n "$UNITY_LICENSE" ] || missing+=("UNITY_LICENSE")
-          [ -n "$UNITY_EMAIL" ] || missing+=("UNITY_EMAIL")
-          [ -n "$UNITY_PASSWORD" ] || missing+=("UNITY_PASSWORD")
-
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::error::Missing Secrets: ${missing[*]}"
-            exit 1
-          fi
-
-          echo "All three Unity Secrets are non-empty. Their contents are intentionally not printed."
-          if printf "%s" "$UNITY_LICENSE" | grep -Eq '^[[:space:]]*(UNITY_LICENSE|Unity_lic\.ulf|[A-Z0-9-]{20,})[[:space:]]*
+          [ -n "$UNITY_LICENSE" ] || { echo "::error::UNITY_LICENSE is empty or unavailable to this workflow"; exit 1; }
+          [ -n "$UNITY_EMAIL" ] || { echo "::error::UNITY_EMAIL is empty or unavailable to this workflow"; exit 1; }
+          [ -n "$UNITY_PASSWORD" ] || { echo "::error::UNITY_PASSWORD is empty or unavailable to this workflow"; exit 1; }
+          echo "All required secret variables are present; values were not printed."
 
       - name: Run static project audit
         shell: bash
         run: |
           set -euo pipefail
-
           AUDIT="$UNITY_PROJECT/CI/validate_unity_project.py"
-
           if [ -f "$AUDIT" ]; then
             python3 "$AUDIT"
           else
-            echo "::warning::Static audit script not found."
+            echo "::warning::Static audit script not found in ZIP."
           fi
 
       - name: Build Android APK with Unity
@@ -136,22 +86,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           APK="$UNITY_PROJECT/Build/Android/BEN10_ULTIMATE_OMNITRIX_V6.0.apk"
-
           if [ ! -s "$APK" ]; then
-            echo "::error::APK was not generated."
-            find "$UNITY_PROJECT" -name "*.apk" -print
+            echo "::error::APK not generated at $APK"
+            find "$UNITY_PROJECT" -type f -name "*.apk" -print || true
             exit 1
           fi
-
-          SIZE=$(stat -c%s "$APK")
-
-          if [ "$SIZE" -lt 1048576 ]; then
-            echo "::error::APK is smaller than 1 MB."
-            exit 1
-          fi
-
+          SIZE="$(stat -c%s "$APK")"
+          [ "$SIZE" -ge 1048576 ] || { echo "::error::APK is smaller than 1 MiB"; exit 1; }
           ls -lh "$APK"
           sha256sum "$APK"
 
@@ -169,79 +111,7 @@ jobs:
         with:
           name: BEN10-V6-BUILD-DIAGNOSTICS
           path: |
-            ${{ env.UNITY_PROJECT }}/Build/Android/**
             ${{ env.UNITY_PROJECT }}/Logs/**
-          if-no-files-found: ignore
-          retention-days: 14
-; then
-            echo "::error::UNITY_LICENSE parece conter o nome do arquivo ou um serial, não o conteúdo integral do arquivo .ulf."
-            exit 1
-          fi
-
-      - name: Run static project audit
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          AUDIT="$UNITY_PROJECT/CI/validate_unity_project.py"
-
-          if [ -f "$AUDIT" ]; then
-            python3 "$AUDIT"
-          else
-            echo "::warning::Static audit script not found."
-          fi
-
-      - name: Build Android APK with Unity
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: ${{ env.UNITY_PROJECT }}
-          unityVersion: 6000.3.28f1
-          targetPlatform: Android
-          buildMethod: OmnitrixV5.Editor.AndroidBuild.BuildApk
-          versioning: None
-
-      - name: Verify APK
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          APK="$UNITY_PROJECT/Build/Android/BEN10_ULTIMATE_OMNITRIX_V6.0.apk"
-
-          if [ ! -s "$APK" ]; then
-            echo "::error::APK was not generated."
-            find "$UNITY_PROJECT" -name "*.apk" -print
-            exit 1
-          fi
-
-          SIZE=$(stat -c%s "$APK")
-
-          if [ "$SIZE" -lt 1048576 ]; then
-            echo "::error::APK is smaller than 1 MB."
-            exit 1
-          fi
-
-          ls -lh "$APK"
-          sha256sum "$APK"
-
-      - name: Upload Android APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: BEN10-ULTIMATE-OMNITRIX-V6-APK
-          path: ${{ env.UNITY_PROJECT }}/Build/Android/BEN10_ULTIMATE_OMNITRIX_V6.0.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: BEN10-V6-BUILD-DIAGNOSTICS
-          path: |
             ${{ env.UNITY_PROJECT }}/Build/Android/**
-            ${{ env.UNITY_PROJECT }}/Logs/**
           if-no-files-found: ignore
           retention-days: 14
