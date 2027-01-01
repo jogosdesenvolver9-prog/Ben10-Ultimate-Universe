@@ -88,12 +88,80 @@ jobs:
             exit 1
           fi
 
-          echo "Unity Secrets are present (values hidden)."
-          if ! printf "%s" "$UNITY_LICENSE" | grep -q "UnityLicense"; then
-            echo "::error::UNITY_LICENSE não parece conter o conteúdo XML do arquivo .ulf. Copie o conteúdo integral do arquivo Unity_lic.ulf criado pelo Unity Hub, não o nome do arquivo nem um serial."
+          echo "All three Unity Secrets are non-empty. Their contents are intentionally not printed."
+          if printf "%s" "$UNITY_LICENSE" | grep -Eq '^[[:space:]]*(UNITY_LICENSE|Unity_lic\.ulf|[A-Z0-9-]{20,})[[:space:]]*
+
+      - name: Run static project audit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          AUDIT="$UNITY_PROJECT/CI/validate_unity_project.py"
+
+          if [ -f "$AUDIT" ]; then
+            python3 "$AUDIT"
+          else
+            echo "::warning::Static audit script not found."
+          fi
+
+      - name: Build Android APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.UNITY_PROJECT }}
+          unityVersion: 6000.3.28f1
+          targetPlatform: Android
+          buildMethod: OmnitrixV5.Editor.AndroidBuild.BuildApk
+          versioning: None
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="$UNITY_PROJECT/Build/Android/BEN10_ULTIMATE_OMNITRIX_V6.0.apk"
+
+          if [ ! -s "$APK" ]; then
+            echo "::error::APK was not generated."
+            find "$UNITY_PROJECT" -name "*.apk" -print
             exit 1
           fi
-          echo "UNITY_LICENSE tem o marcador esperado de licença pessoal."
+
+          SIZE=$(stat -c%s "$APK")
+
+          if [ "$SIZE" -lt 1048576 ]; then
+            echo "::error::APK is smaller than 1 MB."
+            exit 1
+          fi
+
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BEN10-ULTIMATE-OMNITRIX-V6-APK
+          path: ${{ env.UNITY_PROJECT }}/Build/Android/BEN10_ULTIMATE_OMNITRIX_V6.0.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BEN10-V6-BUILD-DIAGNOSTICS
+          path: |
+            ${{ env.UNITY_PROJECT }}/Build/Android/**
+            ${{ env.UNITY_PROJECT }}/Logs/**
+          if-no-files-found: ignore
+          retention-days: 14
+; then
+            echo "::error::UNITY_LICENSE parece conter o nome do arquivo ou um serial, não o conteúdo integral do arquivo .ulf."
+            exit 1
+          fi
 
       - name: Run static project audit
         shell: bash
