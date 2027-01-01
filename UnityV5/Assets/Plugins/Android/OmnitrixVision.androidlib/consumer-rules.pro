@@ -1,0 +1,2 @@
+-keep class com.kaikodev.omnitrixvision.** { *; }
+-keep class com.google.mediapipe.** { *; }

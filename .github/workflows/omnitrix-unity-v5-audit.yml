@@ -1,0 +1,37 @@
+name: Omnitrix Unity V5 Source Audit
+
+on:
+  push:
+    branches:
+      - feature/omnitrix-unity-v5
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-source-audit:
+    name: Validate native Unity project structure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run static Unity source audit
+        run: python UnityV5/CI/validate_unity_project.py
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnitrix-unity-v5-source-audit
+          path: UnityV5/CI/unity-v5-source-audit.json
+          if-no-files-found: error
+          retention-days: 14

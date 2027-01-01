@@ -1,0 +1,35 @@
+{
+  "applicationVersion": "5.0.0",
+  "assets": [
+    {
+      "id": "omnitrix-classic-user-blend",
+      "kind": "device-model-source",
+      "source": "Assets/Art/Source/Omnitrix Ben10.blend",
+      "expectedUnityPrefab": "Assets/Resources/DeviceModels/Omnitrix_Classic2005.prefab",
+      "status": "source-supplied-unverified",
+      "notes": "Export to FBX with Tools/export_omnitrix.py and inspect in Unity before release."
+    },
+    {
+      "id": "classic-aliens",
+      "kind": "alien-catalogue",
+      "status": "metadata-only",
+      "playableCount": 0,
+      "notes": "No official or production-ready model, rig, animation or audio assets included."
+    },
+    {
+      "id": "alien-force-watch",
+      "kind": "device-model",
+      "status": "missing"
+    },
+    {
+      "id": "ultimatrix",
+      "kind": "device-model",
+      "status": "missing"
+    },
+    {
+      "id": "omniverse-watch",
+      "kind": "device-model",
+      "status": "missing"
+    }
+  ]
+}
