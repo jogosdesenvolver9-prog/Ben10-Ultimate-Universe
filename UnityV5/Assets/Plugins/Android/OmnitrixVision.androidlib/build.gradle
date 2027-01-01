@@ -1,0 +1,39 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.kaikodev.omnitrixvision'
+    compileSdkVersion 36
+    defaultConfig {
+        minSdkVersion 28
+        targetSdkVersion 36
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+repositories { google(); mavenCentral() }
+
+dependencies {
+    implementation 'com.google.mediapipe:tasks-vision:1.5.0'
+}
+
+def handModel = file('src/main/assets/hand_landmarker.task')
+tasks.register('downloadOmnitrixHandModel') {
+    outputs.file(handModel)
+    doLast {
+        if (!handModel.exists()) {
+            handModel.parentFile.mkdirs()
+            def source = new URL('https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task')
+            source.withInputStream { input ->
+                handModel.withOutputStream { output -> output << input }
+            }
+        }
+        if (!handModel.exists() || handModel.length() < 1000000L) {
+            throw new GradleException('MediaPipe hand_landmarker.task download is missing or incomplete.')
+        }
+    }
+}
+preBuild.dependsOn downloadOmnitrixHandModel

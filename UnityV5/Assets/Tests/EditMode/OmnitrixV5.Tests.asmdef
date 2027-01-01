@@ -1,0 +1,15 @@
+{
+  "name": "OmnitrixV5.Tests",
+  "rootNamespace": "OmnitrixV5.Tests",
+  "references": ["OmnitrixV5.Runtime"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "versionDefines": [],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "noEngineReferences": false
+}
