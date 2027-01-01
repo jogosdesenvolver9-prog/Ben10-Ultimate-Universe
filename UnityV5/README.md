@@ -12,6 +12,7 @@ This folder is the native Unity application. It does not use HTML, CSS, JavaScri
 - XR Plug-in Management: 4.5.0
 - Input System: 1.20.2
 - MediaPipe Tasks Vision Android: 1.5.0
+- Android target API: 36 (Android 16), ARM64, IL2CPP
 
 AR Foundation and ARCore 6.3.5 are released for Unity Editor 6000.3. A supported, Google-certified ARCore Android device and Google Play Services for AR are required for world-tracked camera AR.
 
@@ -30,7 +31,7 @@ AR Foundation and ARCore 6.3.5 are released for Unity Editor 6000.3. A supported
 
 ### Asset provenance / honest readiness
 
-The user supplied Omnitrix Ben10.blend (Blender 4.02). It is included in the companion Unity project ZIP under:
+The user supplied Omnitrix Ben10.blend (Blender 4.02) in this chat. The binary is deliberately not committed to the public GitHub repository. After downloading this branch, copy the supplied file into:
 
 Assets/Art/Source/Omnitrix Ben10.blend
 
@@ -45,7 +46,7 @@ Use only models, textures, animation clips and sounds that you own or have permi
 Install through Unity Hub:
 
 1. Unity Editor 6000.3.28f1.
-2. Android Build Support, including Android SDK & NDK Tools (compile / target API 36) and OpenJDK.
+2. Android Build Support, including Android SDK & NDK Tools (API 36) and OpenJDK.
 3. A valid Unity Editor license.
 4. Google Play Services for AR on a supported Android test device.
 
